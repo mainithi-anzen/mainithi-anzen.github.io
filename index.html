@@ -1110,20 +1110,28 @@ function answer(i){
   const last = S.idx === S.qs.length - 1;
   $("res").innerHTML = `${tips(q, true)}
     <button class="btn gonext" id="next"><span class="gshine"></span><span class="gtx">${last?"🎉 結果を見る":"次の問題へ"}</span><span class="garrow">▶</span></button>${column(q)}`;
+  // 最後の問題に正解した時点で記録する（「結果を見る」を押し忘れても、スタンプとメニューの✅がつくように）
+  let isNew = false;
+  if (last){
+    if (S.mode==="day"){
+      isNew = !getRes(S.day) && !(S.day.day in doneEver);
+      doneEver[S.day.day] = 1; save(EVER_KEY, doneEver);
+      results[S.day.day] = { picks:S.picks, date: TODAY, v: S.day.v||1 }; save(KEY, results);
+    } else {
+      reviews[TODAY] = { ...rvToday(), [S.key]: S.picks }; save(RV_KEY, reviews);
+    }
+    renderHist(); renderMenu();
+  }
   $("next").onclick = () => {
     if (last){
       if (S.mode==="day"){
-        const isNew = !getRes(S.day) && !(S.day.day in doneEver);
-        doneEver[S.day.day] = 1; save(EVER_KEY, doneEver);
-        results[S.day.day] = { picks:S.picks, date: TODAY, v: S.day.v||1 }; save(KEY, results);
-        renderHist(); showSummary(); toLuna();
+        showSummary(); toLuna();
         const perfect = S.picks.every((x,i)=>x===S.qs[i].a);
         const doneDays = DAYS.filter(d=>getRes(d)).length;
         const weekly = isNew && doneDays>0 && doneDays % 7 === 0;
         celebrate(perfect ? "perfect" : "normal", weekly ? () => celebrate("weekly") : null);
       } else {
-        reviews[TODAY] = { ...rvToday(), [S.key]: S.picks }; save(RV_KEY, reviews);
-        renderHist(); showSummary(); toLuna();
+        showSummary(); toLuna();
         const rperfect = S.picks.every((x,i)=>x===S.qs[i].a);
         celebrate(rperfect ? "perfect" : "normal", null, true);
       }
